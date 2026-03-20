@@ -1,0 +1,233 @@
+<!DOCTYPE html>
+<html lang="ja">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>My 手帳</title>
+
+<style>
+body {
+  font-family: -apple-system, BlinkMacSystemFont, sans-serif;
+  background: #f9f9f9;
+  padding: 15px;
+  max-width: 500px;
+  margin: auto;
+}
+
+h1 {
+  font-size: 22px;
+  margin-bottom: 5px;
+}
+
+#dateLabel {
+  font-size: 14px;
+  color: gray;
+}
+
+button {
+  background: black;
+  color: white;
+  border: none;
+  padding: 10px 14px;
+  margin: 5px 3px;
+  border-radius: 20px;
+  font-size: 14px;
+}
+
+textarea {
+  width: 100%;
+  height: 160px;
+  margin-top: 10px;
+  padding: 12px;
+  border-radius: 12px;
+  border: none;
+  background: white;
+  font-size: 16px;
+  box-shadow: 0 3px 10px rgba(0,0,0,0.05);
+}
+
+input[type="text"] {
+  width: 65%;
+  padding: 10px;
+  border-radius: 20px;
+  border: none;
+  font-size: 16px;
+  background: white;
+  box-shadow: 0 3px 10px rgba(0,0,0,0.05);
+}
+
+.task {
+  background: white;
+  margin-top: 8px;
+  padding: 12px;
+  border-radius: 12px;
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  font-size: 15px;
+  box-shadow: 0 2px 6px rgba(0,0,0,0.05);
+}
+
+.todo {
+  margin-top: 20px;
+}
+
+#calendar {
+  display: grid;
+  grid-template-columns: repeat(7, 1fr);
+  gap: 5px;
+  margin: 15px 0;
+}
+
+.day {
+  background: white;
+  padding: 10px 0;
+  text-align: center;
+  border-radius: 8px;
+  cursor: pointer;
+}
+
+.day:hover {
+  background: #eee;
+}
+
+.today {
+  background: black;
+  color: white;
+}
+</style>
+</head>
+
+<body>
+
+<h1>📖 今日の手帳</h1>
+
+<div id="calendar"></div>
+
+<div>
+  <button onclick="changeDate(-1)">◀ 前日</button>
+  <span id="dateLabel"></span>
+  <button onclick="changeDate(1)">翌日 ▶</button>
+</div>
+
+<h3>📝 フリーメモ</h3>
+<textarea id="memo"></textarea>
+
+<div class="todo">
+  <h3>✔️ 今日のTODO</h3>
+  <input type="text" id="todoInput">
+  <button onclick="addTodo()">追加</button>
+  <div id="todoList"></div>
+</div>
+
+<script>
+let currentDate = new Date();
+
+function formatDate(date) {
+  return date.toISOString().split('T')[0];
+}
+
+const memo = document.getElementById("memo");
+
+// メモ保存
+memo.addEventListener("input", () => {
+  const key = formatDate(currentDate);
+  localStorage.setItem("memo_" + key, memo.value);
+});
+
+// カレンダー生成
+function renderCalendar() {
+  const calendar = document.getElementById("calendar");
+  calendar.innerHTML = "";
+
+  const year = currentDate.getFullYear();
+  const month = currentDate.getMonth();
+
+  const firstDay = new Date(year, month, 1).getDay();
+  const lastDate = new Date(year, month + 1, 0).getDate();
+
+  for (let i = 0; i < firstDay; i++) {
+    const blank = document.createElement("div");
+    calendar.appendChild(blank);
+  }
+
+  for (let i = 1; i <= lastDate; i++) {
+    const day = document.createElement("div");
+    day.className = "day";
+    day.innerText = i;
+
+    const d = new Date(year, month, i);
+
+    if (formatDate(d) === formatDate(currentDate)) {
+      day.classList.add("today");
+    }
+
+    day.onclick = () => {
+      currentDate = d;
+      updateUI();
+    };
+
+    calendar.appendChild(day);
+  }
+}
+
+// UI更新
+function updateUI() {
+  const key = formatDate(currentDate);
+
+  document.getElementById("dateLabel").innerText = key;
+
+  memo.value = localStorage.getItem("memo_" + key) || "";
+
+  const list = JSON.parse(localStorage.getItem("todo_" + key)) || [];
+  const container = document.getElementById("todoList");
+  container.innerHTML = "";
+
+  list.forEach((t, i) => {
+    const div = document.createElement("div");
+    div.className = "task";
+    div.innerHTML = t + ` <button onclick="deleteTodo(${i})">×</button>`;
+    container.appendChild(div);
+  });
+
+  renderCalendar();
+}
+
+// 日付変更
+function changeDate(num) {
+  currentDate.setDate(currentDate.getDate() + num);
+  updateUI();
+}
+
+// TODO追加
+function addTodo() {
+  const input = document.getElementById("todoInput");
+  if (!input.value) return;
+
+  const key = formatDate(currentDate);
+  const list = JSON.parse(localStorage.getItem("todo_" + key)) || [];
+
+  list.push(input.value);
+  localStorage.setItem("todo_" + key, JSON.stringify(list));
+
+  input.value = "";
+  updateUI();
+}
+
+// TODO削除
+function deleteTodo(i) {
+  const key = formatDate(currentDate);
+  let list = JSON.parse(localStorage.getItem("todo_" + key));
+
+  list.splice(i, 1);
+  localStorage.setItem("todo_" + key, JSON.stringify(list));
+
+  updateUI();
+}
+
+// 初期表示
+updateUI();
+</script>
+
+</body>
+</html>
